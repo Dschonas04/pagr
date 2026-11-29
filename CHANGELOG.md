@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Aussehen und Bedienung wie Nexora: Seitenleiste links (einklappen mit Strg+\, Breite ziehen), Grundton grau, weiß oder dunkel und Akzentfarbe im Kontomenü.
 - Sicherheit: Die SSO-Einstellung hat einen Leser für Prüfung und Speichern und lehnt Unlesbares ab.
 - Doppelte id im Seitengerüst behoben.
 - Rollen Autor und Redaktion, Zeitplan, Weiterleitungen, Sprachen, drei Designs, RSS, statischer Export.
