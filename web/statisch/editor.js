@@ -18,7 +18,10 @@
     const a = feld.selectionStart, e = feld.selectionEnd;
     const wahl = feld.value.slice(a, e) || b.dataset.leer;
     const luft = b.dataset.zeile && a > 0 ? (feld.value.slice(0, a).endsWith("\n\n") ? "" : "\n\n") : "";
-    einfuegen(luft + b.dataset.baustein.replace("%", () => wahl).replaceAll("\\n", "\n"));
+    // Der Baustein hat genau einen Platzhalter %, dort kommt die Auswahl hin.
+    const vorlage = b.dataset.baustein, stelle = vorlage.indexOf("%");
+    const text = stelle < 0 ? vorlage : vorlage.slice(0, stelle) + wahl + vorlage.slice(stelle + 1);
+    einfuegen(luft + text.replaceAll("\\n", "\n"));
   }));
 
   // Alt+Pfeil verschiebt den Absatz unter der Schreibmarke.

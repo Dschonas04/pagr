@@ -12,7 +12,7 @@ type Weiterleitung struct{ Von, Nach string }
 // Alles, was ein Browser als fremden Host lesen könnte (//host, /\host), fällt raus.
 func zielGueltig(z string) bool {
 	if strings.HasPrefix(z, "/") {
-		return !strings.HasPrefix(z, "//") && pfadMuster.MatchString(z)
+		return !strings.HasPrefix(z, "//") && !strings.HasPrefix(z, "/\\") && pfadMuster.MatchString(z)
 	}
 	if strings.ContainsAny(z, "\\\r\n\t ") {
 		return false
