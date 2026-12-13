@@ -26,7 +26,7 @@ func (p Person) darfAendern(s Seite) bool {
 func (a *App) person(r *http.Request) (Person, error) {
 	n, ok := a.sso.Wer(r)
 	if !ok {
-		if a.sso.notaus {
+		if a.sso.Notaus() {
 			return Person{Rolle: rolleAdmin}, nil
 		}
 		return Person{}, nil
@@ -78,7 +78,7 @@ func (a *App) personSetzen(w http.ResponseWriter, r *http.Request) {
 	if !inhaltZuerst(w, r) {
 		return
 	}
-	a.verwaltung.fuehreAus(w, r, a.personAendern)
+	a.verwaltung.FuehreAus(w, r, a.personAendern)
 }
 
 func (a *App) personAendern(w http.ResponseWriter, r *http.Request) {

@@ -41,9 +41,9 @@ func TestRedaktion(t *testing.T) {
 	token := strings.Repeat("a", 32)
 	anmelden := func(name string) []*http.Cookie {
 		k := ssoKonto{Name: name, Hash: ssoPasswortHash("nur-fuer-den-test")}
-		a.sso.konten = append(a.sso.konten, k)
+		a.sso.TestKontoDazu(k)
 		w := httptest.NewRecorder()
-		a.sso.lokalAnmelden(w, httptest.NewRequest("POST", "/", nil), k)
+		a.sso.LokalAnmelden(w, httptest.NewRequest("POST", "/", nil), k)
 		return append(w.Result().Cookies(), &http.Cookie{Name: "formular", Value: token})
 	}
 	chefin, autorin, andere := anmelden("chefin"), anmelden("autorin"), anmelden("andere")
