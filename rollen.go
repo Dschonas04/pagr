@@ -2,6 +2,9 @@ package main
 
 import (
 	"net/http"
+
+	"github.com/Dschonas04/baukasten/web"
+	"github.com/jackc/pgx/v5"
 )
 
 // Rollen: Autoren schreiben eigene Entwürfe, die Redaktion veröffentlicht,
@@ -53,29 +56,23 @@ func (a *App) nurRedaktion(h http.HandlerFunc) http.HandlerFunc {
 }
 
 func (a *App) personenSeite(w http.ResponseWriter, r *http.Request) {
-	rows, err := a.db.Query(r.Context(), `SELECT p.kennung, p.name,
+	rows, _ := a.db.Query(r.Context(), `SELECT p.kennung, p.name,
 		CASE WHEN p.kennung = ANY($1::text[]) OR EXISTS (SELECT 1 FROM admins a WHERE a.kennung = p.kennung) THEN 'admin' ELSE p.rolle END
 		FROM personen p ORDER BY p.name, p.kennung`, append([]string{}, a.admins...))
+	l, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (p Person, err error) {
+		err = z.Scan(&p.Kennung, &p.Name, &p.Rolle)
+		return p, err
+	})
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
-	}
-	defer rows.Close()
-	var l []Person
-	for rows.Next() {
-		var p Person
-		if err := rows.Scan(&p.Kennung, &p.Name, &p.Rolle); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		l = append(l, p)
 	}
 	a.v.zeigen(w, r, "personen", a.daten(r, "Personen", "einstellungen", map[string]any{"Personen": l}))
 }
 
 // personSetzen läuft unter der Sperre der Verwaltung.
 func (a *App) personSetzen(w http.ResponseWriter, r *http.Request) {
-	if !inhaltZuerst(w, r) {
+	if !web.InhaltZuerst(w, r) {
 		return
 	}
 	a.verwaltung.FuehreAus(w, r, a.personAendern)
@@ -86,17 +83,17 @@ func (a *App) personAendern(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Nur für Admins", http.StatusForbidden)
 		return
 	}
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	rolle := r.FormValue("rolle")
 	if rolle != rolleAutor && rolle != rolleRedaktion {
-		zurueck(w, r, "/admin/personen", "Diese Rolle gibt es nicht")
+		web.Zurueck(w, r, "/admin/personen", "Diese Rolle gibt es nicht")
 		return
 	}
 	if _, err := a.db.Exec(r.Context(), `UPDATE personen SET rolle = $2 WHERE kennung = $1`, r.FormValue("kennung"), rolle); err != nil {
-		zurueck(w, r, "/admin/personen", "Fehler: "+err.Error())
+		web.Zurueck(w, r, "/admin/personen", "Fehler: "+err.Error())
 		return
 	}
-	zurueck(w, r, "/admin/personen", "Rolle gespeichert")
+	web.Zurueck(w, r, "/admin/personen", "Rolle gespeichert")
 }

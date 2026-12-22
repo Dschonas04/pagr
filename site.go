@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/Dschonas04/baukasten/sso"
 )
 
 // Die öffentliche Website: eigene Vorlagen unter web/site, ohne die Leiste der
@@ -136,7 +138,7 @@ func (a *App) basis(r *http.Request) string {
 		return b
 	}
 	schema := "http"
-	if ssoSicher(r) {
+	if sso.Sicher(r) {
 		schema = "https"
 	}
 	return schema + "://" + r.Host

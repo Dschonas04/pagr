@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"html/template"
 	"io"
+	"log"
 	"mime"
 	"net/http"
 	"os"
@@ -19,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Dschonas04/baukasten/web"
 	"github.com/jackc/pgx/v5"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/extension"
@@ -132,7 +134,7 @@ func (a *App) seiteMit(ctx context.Context, id string) (Seite, error) {
 // markdownVorschau für den Editor, mit demselben Markdown wie die Website.
 func (a *App) markdownVorschau(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 2<<20)
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -195,7 +197,7 @@ func (a *App) seiteFormular(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) seiteSpeichern(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	p, err := a.person(r)
@@ -244,7 +246,7 @@ func (a *App) seiteSpeichern(w http.ResponseWriter, r *http.Request) {
 		ruck = "/admin/seite/" + s.ID
 	}
 	if s.Titel == "" {
-		zurueck(w, r, ruck, "Der Titel fehlt")
+		web.Zurueck(w, r, ruck, "Der Titel fehlt")
 		return
 	}
 	pfad := strings.TrimSpace(r.FormValue("pfad"))
@@ -261,7 +263,7 @@ func (a *App) seiteSpeichern(w http.ResponseWriter, r *http.Request) {
 		pfad = pfadAus(pfad)
 	}
 	if !pfadMuster.MatchString(pfad) || reserviert(pfad) {
-		zurueck(w, r, ruck, "Dieser Pfad ist nicht möglich: "+pfad)
+		web.Zurueck(w, r, ruck, "Dieser Pfad ist nicht möglich: "+pfad)
 		return
 	}
 	s.Pfad = pfad
@@ -269,7 +271,7 @@ func (a *App) seiteSpeichern(w http.ResponseWriter, r *http.Request) {
 	if v := r.FormValue("wann"); v != "" && s.Status == "veroeffentlicht" {
 		t, err := time.ParseInLocation("2006-01-02T15:04", v, time.Local)
 		if err != nil {
-			zurueck(w, r, ruck, "Der Zeitpunkt stimmt nicht")
+			web.Zurueck(w, r, ruck, "Der Zeitpunkt stimmt nicht")
 			return
 		}
 		wann = &t
@@ -277,7 +279,7 @@ func (a *App) seiteSpeichern(w http.ResponseWriter, r *http.Request) {
 	if s.UebersetzungVon != "" {
 		o, err := a.seiteMit(r.Context(), s.UebersetzungVon)
 		if err != nil || o.ID == s.ID || o.UebersetzungVon != "" {
-			zurueck(w, r, ruck, "Die Seite, von der das die Übersetzung ist, passt nicht")
+			web.Zurueck(w, r, ruck, "Die Seite, von der das die Übersetzung ist, passt nicht")
 			return
 		}
 	}
@@ -314,9 +316,9 @@ func (a *App) seiteSpeichern(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, pgx.ErrNoRows):
 			http.Error(w, "Die Seite hat sich inzwischen geändert", http.StatusConflict)
 		case strings.Contains(err.Error(), "seiten_pfad_key"):
-			zurueck(w, r, ruck, "Den Pfad "+s.Pfad+" gibt es schon")
+			web.Zurueck(w, r, ruck, "Den Pfad "+s.Pfad+" gibt es schon")
 		default:
-			zurueck(w, r, ruck, "Fehler: "+err.Error())
+			web.Zurueck(w, r, ruck, "Fehler: "+err.Error())
 		}
 		return
 	}
@@ -343,12 +345,12 @@ func (a *App) seiteSpeichern(w http.ResponseWriter, r *http.Request) {
 			(SELECT id FROM versionen WHERE seite=$1::uuid ORDER BY id DESC LIMIT 50)`, []any{id}})
 	for _, b := range dazu {
 		if _, err := tx.Exec(r.Context(), b.sql, b.args...); err != nil {
-			zurueck(w, r, ruck, "Fehler: "+err.Error())
+			web.Zurueck(w, r, ruck, "Fehler: "+err.Error())
 			return
 		}
 	}
 	if err := tx.Commit(r.Context()); err != nil {
-		zurueck(w, r, ruck, "Fehler: "+err.Error())
+		web.Zurueck(w, r, ruck, "Fehler: "+err.Error())
 		return
 	}
 	hinweis := "Entwurf gespeichert"
@@ -358,11 +360,11 @@ func (a *App) seiteSpeichern(w http.ResponseWriter, r *http.Request) {
 			hinweis = "Geplant für " + wann.Format("02.01.2006 15:04")
 		}
 	}
-	zurueck(w, r, "/admin/seite/"+id, hinweis)
+	web.Zurueck(w, r, "/admin/seite/"+id, hinweis)
 }
 
 func (a *App) seiteLoeschen(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	p, err := a.person(r)
@@ -373,14 +375,14 @@ func (a *App) seiteLoeschen(w http.ResponseWriter, r *http.Request) {
 	e, err := a.db.Exec(r.Context(), `DELETE FROM seiten WHERE id::text=$1 AND ($2 OR (besitzer=$3 AND status='entwurf'))`,
 		r.PathValue("id"), p.darfVeroeffentlichen(), p.Kennung)
 	if err != nil {
-		zurueck(w, r, "/admin", "Fehler: "+err.Error())
+		web.Zurueck(w, r, "/admin", "Fehler: "+err.Error())
 		return
 	}
 	if e.RowsAffected() == 0 {
 		http.Error(w, "Das ist nicht dein Entwurf", http.StatusForbidden)
 		return
 	}
-	zurueck(w, r, "/admin", "Seite gelöscht")
+	web.Zurueck(w, r, "/admin", "Seite gelöscht")
 }
 
 type Version struct {
@@ -397,18 +399,14 @@ func (a *App) versionen(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	rows, err := a.db.Query(r.Context(), `SELECT id, titel, inhalt, verfasser, erstellt FROM versionen WHERE seite=$1::uuid ORDER BY id DESC`, s.ID)
+	rows, _ := a.db.Query(r.Context(), `SELECT id, titel, inhalt, verfasser, erstellt FROM versionen WHERE seite=$1::uuid ORDER BY id DESC`, s.ID)
+	l, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (v Version, err error) {
+		err = z.Scan(&v.ID, &v.Titel, &v.Inhalt, &v.Verfasser, &v.Erstellt)
+		return v, err
+	})
 	if err != nil {
 		http.Error(w, err.Error(), 500)
 		return
-	}
-	defer rows.Close()
-	var l []Version
-	for rows.Next() {
-		var v Version
-		if rows.Scan(&v.ID, &v.Titel, &v.Inhalt, &v.Verfasser, &v.Erstellt) == nil {
-			l = append(l, v)
-		}
 	}
 	a.v.zeigen(w, r, "versionen", a.daten(r, "Versionen", "seiten", map[string]any{"S": s, "Versionen": l}))
 }
@@ -444,23 +442,23 @@ func (m Medium) GroesseText() string {
 }
 
 func (a *App) medienAlle(ctx context.Context) ([]Medium, error) {
-	rows, err := a.db.Query(ctx, `SELECT id::text, name, typ, groesse, erstellt FROM medien ORDER BY erstellt DESC`)
+	rows, _ := a.db.Query(ctx, `SELECT id::text, name, typ, groesse, erstellt FROM medien ORDER BY erstellt DESC`)
+	l, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (m Medium, err error) {
+		err = z.Scan(&m.ID, &m.Name, &m.Typ, &m.Groesse, &m.Erstellt)
+		return m, err
+	})
 	if err != nil {
 		return nil, err
-	}
-	defer rows.Close()
-	var l []Medium
-	for rows.Next() {
-		var m Medium
-		if rows.Scan(&m.ID, &m.Name, &m.Typ, &m.Groesse, &m.Erstellt) == nil {
-			l = append(l, m)
-		}
 	}
 	return l, nil
 }
 
 func (a *App) medienListe(w http.ResponseWriter, r *http.Request) {
-	l, _ := a.medienAlle(r.Context())
+	l, err := a.medienAlle(r.Context())
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
 	a.v.zeigen(w, r, "medien", a.daten(r, "Medien", "medien", map[string]any{"Medien": l}))
 }
 
@@ -475,29 +473,29 @@ var medienTypen = map[string]string{
 func (a *App) medienHochladen(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<20)
 	if err := r.ParseMultipartForm(8 << 20); err != nil {
-		zurueck(w, r, "/admin/medien", "Datei zu groß (höchstens 64 MB)")
+		web.Zurueck(w, r, "/admin/medien", "Datei zu groß (höchstens 64 MB)")
 		return
 	}
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	f, kopf, err := r.FormFile("datei")
 	if err != nil {
-		zurueck(w, r, "/admin/medien", "Keine Datei gewählt")
+		web.Zurueck(w, r, "/admin/medien", "Keine Datei gewählt")
 		return
 	}
 	defer f.Close()
 	endung := strings.ToLower(filepath.Ext(kopf.Filename))
 	typ, ok := medienTypen[endung]
 	if !ok {
-		zurueck(w, r, "/admin/medien", "Dieser Dateityp ist nicht erlaubt: "+endung)
+		web.Zurueck(w, r, "/admin/medien", "Dieser Dateityp ist nicht erlaubt: "+endung)
 		return
 	}
 	var id string
 	name := filepath.Base(kopf.Filename)
 	if err := a.db.QueryRow(r.Context(), `INSERT INTO medien (name, typ, groesse) VALUES ($1, $2, $3) RETURNING id::text`,
 		name, typ, kopf.Size).Scan(&id); err != nil {
-		zurueck(w, r, "/admin/medien", "Fehler: "+err.Error())
+		web.Zurueck(w, r, "/admin/medien", "Fehler: "+err.Error())
 		return
 	}
 	ziel, err := os.Create(filepath.Join(a.medien, id))
@@ -507,20 +505,20 @@ func (a *App) medienHochladen(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		a.db.Exec(r.Context(), `DELETE FROM medien WHERE id::text=$1`, id)
-		zurueck(w, r, "/admin/medien", "Speichern ging nicht: "+err.Error())
+		web.Zurueck(w, r, "/admin/medien", "Speichern ging nicht: "+err.Error())
 		return
 	}
-	zurueck(w, r, "/admin/medien", "Hochgeladen: "+name)
+	web.Zurueck(w, r, "/admin/medien", "Hochgeladen: "+name)
 }
 
 func (a *App) medienLoeschen(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	id := r.PathValue("id")
 	tag, err := a.db.Exec(r.Context(), `DELETE FROM medien WHERE id::text=$1`, id)
 	if err != nil {
-		zurueck(w, r, "/admin/medien", "Fehler: "+err.Error())
+		web.Zurueck(w, r, "/admin/medien", "Fehler: "+err.Error())
 		return
 	}
 	if tag.RowsAffected() == 1 {
@@ -529,7 +527,7 @@ func (a *App) medienLoeschen(w http.ResponseWriter, r *http.Request) {
 			os.Remove(filepath.Join(a.medien, id+"-"+strconv.Itoa(b)))
 		}
 	}
-	zurueck(w, r, "/admin/medien", "Gelöscht")
+	web.Zurueck(w, r, "/admin/medien", "Gelöscht")
 }
 
 func (a *App) medium(w http.ResponseWriter, r *http.Request) {
@@ -573,16 +571,10 @@ func (a *App) medium(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) werte(ctx context.Context) map[string]string {
 	m := map[string]string{}
-	rows, err := a.db.Query(ctx, `SELECT schluessel, wert FROM einstellungen`)
-	if err != nil {
-		return m
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var k, v string
-		if rows.Scan(&k, &v) == nil {
-			m[k] = v
-		}
+	var k, v string
+	rows, _ := a.db.Query(ctx, `SELECT schluessel, wert FROM einstellungen`)
+	if _, err := pgx.ForEachRow(rows, []any{&k, &v}, func() error { m[k] = v; return nil }); err != nil {
+		log.Printf("Einstellungen: %v", err)
 	}
 	return m
 }
@@ -592,7 +584,7 @@ func (a *App) einstellungen(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) einstellungenSpeichern(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	for _, k := range []string{"titel", "untertitel", "fuss", "adresse", "design", "sprache"} {
@@ -604,11 +596,11 @@ func (a *App) einstellungenSpeichern(w http.ResponseWriter, r *http.Request) {
 			v = "de"
 		}
 		if _, err := a.db.Exec(r.Context(), `INSERT INTO einstellungen VALUES ($1, $2) ON CONFLICT (schluessel) DO UPDATE SET wert=$2`, k, v); err != nil {
-			zurueck(w, r, "/admin/einstellungen", "Fehler: "+err.Error())
+			web.Zurueck(w, r, "/admin/einstellungen", "Fehler: "+err.Error())
 			return
 		}
 	}
-	zurueck(w, r, "/admin/einstellungen", "Gespeichert")
+	web.Zurueck(w, r, "/admin/einstellungen", "Gespeichert")
 }
 
 func zahl(s string) int {

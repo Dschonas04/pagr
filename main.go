@@ -18,16 +18,18 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Dschonas04/baukasten/sso"
+	"github.com/Dschonas04/baukasten/web"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type App struct {
 	exportSperre sync.Mutex // ein Export nach dem anderen
 	// verwaltung: Änderungen an Konten, Rollen und Anmeldung laufen nacheinander.
-	verwaltung Sperre
+	verwaltung sso.Sperre
 	admins     []string // Vorgabe des Betreibers
 	db         *pgxpool.Pool
-	sso        *SSO
+	sso        *sso.SSO
 	v          Vorlagen
 	site       *siteVorlagen
 	medien     string
@@ -38,13 +40,13 @@ func main() {
 	defer stop()
 
 	a := &App{
-		db:     datenbank(ctx, umgebung("PAGR_DB", "postgres://pagr:pagr@localhost:5432/pagr?sslmode=disable")),
-		sso:    NeuesSSO("Pagr", umgebung("PAGR_SSO_DATEI", "./einstellungen/sso.json"), "PAGR_SSO_AUS"),
+		db:     datenbank(ctx, web.Umgebung("PAGR_DB", "postgres://pagr:pagr@localhost:5432/pagr?sslmode=disable")),
+		sso:    sso.NeuesSSO("Pagr", web.Umgebung("PAGR_SSO_DATEI", "./einstellungen/sso.json"), "PAGR_SSO_AUS"),
 		v:      ladeVorlagen(),
 		site:   ladeSite(),
-		medien: umgebung("PAGR_MEDIEN", "./medien"),
+		medien: web.Umgebung("PAGR_MEDIEN", "./medien"),
 	}
-	a.admins = adminListe(umgebung("PAGR_ADMIN", ""))
+	a.admins = adminListe(web.Umgebung("PAGR_ADMIN", ""))
 	a.sso.ErstesKonto = a.ersterAdmin
 	a.sso.KontoWeg = a.adminEntziehen
 	a.sso.Frei = []string{"/statisch/", "/healthz"}
@@ -53,7 +55,7 @@ func main() {
 		log.Fatalf("Medien: %v", err)
 	}
 
-	adresse := ":" + umgebung("PAGR_PORT", "8360")
+	adresse := ":" + web.Umgebung("PAGR_PORT", "8360")
 	srv := &http.Server{Addr: adresse, Handler: a.wege(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		log.Printf("Pagr %s lauscht auf %s", version, adresse)
@@ -70,7 +72,7 @@ func main() {
 func (a *App) wege() http.Handler {
 	// Redaktion: hinter der Anmeldung.
 	adm := http.NewServeMux()
-	adm.Handle("GET /statisch/", statisch())
+	adm.Handle("GET /statisch/", web.Statisch(webDateien))
 	a.sso.Wege(adm, a.angemeldet)
 	adm.HandleFunc("GET /admin", a.seitenListe)
 	adm.HandleFunc("GET /admin/seite/{id}", a.seiteFormular)
@@ -91,21 +93,21 @@ func (a *App) wege() http.Handler {
 	adm.HandleFunc("POST /admin/medien/{id}/loeschen", a.nurRedaktion(a.medienLoeschen))
 	adm.HandleFunc("GET /admin/einstellungen", a.nurAdmin(a.einstellungen))
 	adm.HandleFunc("POST /admin/einstellungen", a.nurAdmin(a.einstellungenSpeichern))
-	redaktion := nurAngemeldet(a.sso, adm)
+	redaktion := web.NurAngemeldet(a.sso, adm)
 
 	// Website: öffentlich.
 	pub := http.NewServeMux()
-	pub.HandleFunc("GET /healthz", gesund)
-	pub.HandleFunc("GET /favicon.svg", logo)
-	pub.HandleFunc("GET /favicon.ico", logo)
-	pub.Handle("GET /statisch/", statisch())
+	pub.HandleFunc("GET /healthz", web.Gesund)
+	pub.HandleFunc("GET /favicon.svg", web.Logo(webDateien))
+	pub.HandleFunc("GET /favicon.ico", web.Logo(webDateien))
+	pub.Handle("GET /statisch/", web.Statisch(webDateien))
 	pub.HandleFunc("GET /medien/{id}", a.medium)
 	pub.HandleFunc("GET /sitemap.xml", a.sitemap)
 	pub.HandleFunc("GET /robots.txt", a.robots)
 	pub.HandleFunc("GET /feed.xml", a.feed)
 	pub.HandleFunc("GET /", a.oeffentlich)
 
-	return sicherheitskopf(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return web.Sicherheitskopf(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
 		if p == "/admin" || strings.HasPrefix(p, "/admin/") || strings.HasPrefix(p, "/sso/") || strings.HasPrefix(p, "/api/") {
 			redaktion.ServeHTTP(w, r)
@@ -133,7 +135,7 @@ func (a *App) angemeldet(h http.HandlerFunc) http.HandlerFunc {
 		return true
 	}
 	return func(w http.ResponseWriter, r *http.Request) {
-		if !inhaltZuerst(w, r) {
+		if !web.InhaltZuerst(w, r) {
 			return
 		}
 		// Lesen und Testen ändern nichts und brauchen keine Sperre.

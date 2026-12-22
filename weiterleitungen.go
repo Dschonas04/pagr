@@ -4,6 +4,9 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/Dschonas04/baukasten/web"
+	"github.com/jackc/pgx/v5"
 )
 
 type Weiterleitung struct{ Von, Nach string }
@@ -22,48 +25,42 @@ func zielGueltig(z string) bool {
 }
 
 func (a *App) weiterleitungen(w http.ResponseWriter, r *http.Request) {
-	rows, err := a.db.Query(r.Context(), `SELECT von, nach FROM weiterleitungen ORDER BY von`)
+	rows, _ := a.db.Query(r.Context(), `SELECT von, nach FROM weiterleitungen ORDER BY von`)
+	l, err := pgx.CollectRows(rows, func(z pgx.CollectableRow) (x Weiterleitung, err error) {
+		err = z.Scan(&x.Von, &x.Nach)
+		return x, err
+	})
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
-	}
-	defer rows.Close()
-	var l []Weiterleitung
-	for rows.Next() {
-		var x Weiterleitung
-		if err := rows.Scan(&x.Von, &x.Nach); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		l = append(l, x)
 	}
 	a.v.zeigen(w, r, "weiterleitungen", a.daten(r, "Weiterleitungen", "weiterleitungen", map[string]any{"Liste": l}))
 }
 
 func (a *App) weiterleitungSpeichern(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	const hier = "/admin/weiterleitungen"
 	von, nach := strings.TrimSpace(r.FormValue("von")), strings.TrimSpace(r.FormValue("nach"))
 	if !pfadMuster.MatchString(von) || von == "/" || strings.HasPrefix(von, "//") || reserviert(von) || !zielGueltig(nach) || von == nach {
-		zurueck(w, r, hier, "Von ist ein Pfad, das Ziel ein Pfad oder eine https-Adresse")
+		web.Zurueck(w, r, hier, "Von ist ein Pfad, das Ziel ein Pfad oder eine https-Adresse")
 		return
 	}
 	if _, err := a.db.Exec(r.Context(), `INSERT INTO weiterleitungen VALUES ($1, $2) ON CONFLICT (von) DO UPDATE SET nach = $2`, von, nach); err != nil {
-		zurueck(w, r, hier, "Fehler: "+err.Error())
+		web.Zurueck(w, r, hier, "Fehler: "+err.Error())
 		return
 	}
-	zurueck(w, r, hier, "Weiterleitung gespeichert")
+	web.Zurueck(w, r, hier, "Weiterleitung gespeichert")
 }
 
 func (a *App) weiterleitungLoeschen(w http.ResponseWriter, r *http.Request) {
-	if !pruefeFormular(w, r) {
+	if !web.PruefeFormular(w, r) {
 		return
 	}
 	if _, err := a.db.Exec(r.Context(), `DELETE FROM weiterleitungen WHERE von = $1`, r.FormValue("von")); err != nil {
-		zurueck(w, r, "/admin/weiterleitungen", "Fehler: "+err.Error())
+		web.Zurueck(w, r, "/admin/weiterleitungen", "Fehler: "+err.Error())
 		return
 	}
-	zurueck(w, r, "/admin/weiterleitungen", "Weiterleitung gelöscht")
+	web.Zurueck(w, r, "/admin/weiterleitungen", "Weiterleitung gelöscht")
 }

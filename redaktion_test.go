@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Dschonas04/baukasten/sso"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -37,10 +38,10 @@ func TestRedaktion(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := &App{db: db, v: ladeVorlagen(), site: ladeSite(), medien: t.TempDir(), admins: []string{"konto:chefin"},
-		sso: NeuesSSO("Pagr", filepath.Join(t.TempDir(), "sso.json"), "PAGR_TEST_SSO_AUS")}
+		sso: sso.NeuesSSO("Pagr", filepath.Join(t.TempDir(), "sso.json"), "PAGR_TEST_SSO_AUS")}
 	token := strings.Repeat("a", 32)
 	anmelden := func(name string) []*http.Cookie {
-		k := ssoKonto{Name: name, Hash: ssoPasswortHash("nur-fuer-den-test")}
+		k := sso.Konto{Name: name, Hash: sso.PasswortHash("nur-fuer-den-test")}
 		a.sso.TestKontoDazu(k)
 		w := httptest.NewRecorder()
 		a.sso.LokalAnmelden(w, httptest.NewRequest("POST", "/", nil), k)
