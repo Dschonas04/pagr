@@ -1,14 +1,61 @@
 /* Pagr: nur was über das gemeinsame Aussehen (basis.css im Baukasten) hinausgeht. */
-.medienwahl { display: flex; flex-wrap: wrap; gap: 6px; }
-.medienwahl button { padding: 3px; }
 .umbruch { overflow-wrap: anywhere; }
-.halb { flex: 1; width: auto; min-width: 180px; }
-.eng { margin: 0; }
-.eng select { width: auto; }
-.bausteine { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-.schau { margin-top: 12px; padding: 6px 16px; border: 1px solid var(--rand); border-radius: var(--radius2); overflow-wrap: anywhere; }
+.rechts { text-align: right; }
+
+/* Formulare und Karten untereinander */
+.schmal { max-width: 560px; }
+.schmal > .karte + *, .seitlich > * + * { margin-top: var(--a4); }
+.danach { margin-top: var(--a4); }
+.fuss { margin-top: var(--a4); }
+.karte > p { margin: 0 0 var(--a2); }
+.karte > .feld-hilfe { margin: var(--a1) 0 0; }
+h2 + .feld-reihe label, h2 + input + .feld-reihe label { margin-top: 0; }
+.dazu { display: flex; flex-wrap: wrap; gap: var(--a2); }
+.dazu > div { flex: 1 1 200px; }
+.rolle { width: 280px; }
+.rolle select { width: auto; }
+
+/* Editor */
+.zwei > .karte, .seitlich { align-self: start; }
+.seitlich .eng { grid-template-columns: 1fr 1fr; }
+.seitlich textarea { min-height: 76px; }
+.bausteine { display: flex; flex-wrap: wrap; gap: var(--a1); padding: var(--a1); border: 1px solid var(--rand2); border-bottom: none; border-radius: var(--radius2) var(--radius2) 0 0; background: var(--flaeche2); }
+.bausteine + textarea { display: block; border-radius: 0 0 var(--radius2) var(--radius2); }
+.bausteine [aria-pressed=true] { background: var(--auswahl); }
+#schau-knopf { margin-left: auto; }
+.schau { margin-top: var(--a3); padding: var(--a3) var(--a4); border: 1px solid var(--rand); border-radius: var(--radius2); overflow-wrap: anywhere; }
 .schau img { max-width: 100%; height: auto; }
+.schau > :first-child { margin-top: 0; }
+.schau > :last-child { margin-bottom: 0; }
+
+/* Medien */
+.medienwahl { display: flex; flex-wrap: wrap; gap: var(--a2); }
+.medienwahl button { min-height: 56px; max-width: 100%; padding: 3px; font-size: var(--t-s); font-weight: 400; }
+.medienwahl button:not(:has(img)) { padding: 0 var(--a2); }
+.medienwahl span { overflow: hidden; text-overflow: ellipsis; }
+.medienwahl img { display: block; object-fit: cover; border-radius: var(--radius3); }
+.medien { margin-top: var(--a4); }
+.medien .karte { padding: var(--a3); min-width: 0; }
+.medien .bild { display: grid; place-items: center; height: 140px; margin-bottom: var(--a2); border-radius: var(--radius2); overflow: hidden; background: var(--hover); color: var(--muted); }
+.medien .bild img { width: 100%; height: 140px; object-fit: cover; }
+.medien .bild .symbol { width: 28px; height: 28px; }
+.medien .name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adresse { display: flex; gap: var(--a1); margin-top: var(--a2); }
+.adresse input { flex: 1; min-width: 0; }
+
+/* Versionen und Vergleich */
+.fassung summary { cursor: pointer; }
+.fassung summary span { margin-left: var(--a2); }
+.fassung pre { max-height: 400px; margin: var(--a3) 0; padding: var(--a3); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--flaeche2); border: 1px solid var(--rand); border-radius: var(--radius2); }
 .vergleich { background: var(--flaeche); border: 1px solid var(--rand); border-radius: var(--radius); overflow: hidden; }
-.vergleich div { padding: 1px 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.vergleich div { padding: 1px var(--a3); white-space: pre-wrap; overflow-wrap: anywhere; }
 .vergleich .plus { background: color-mix(in srgb, var(--gut) 14%, transparent); }
 .vergleich .minus { background: color-mix(in srgb, var(--schlecht) 14%, transparent); }
+
+@media (max-width: 700px) {
+  main > table { display: table; } /* passt auf den Schirm und füllt ihn */
+  .viele h1 { flex-basis: 100%; }
+  .personen tr:first-child { display: none; }
+  .personen td { display: block; width: auto; }
+  .personen td:first-child { border-bottom: none; padding-bottom: 0; }
+}

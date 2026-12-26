@@ -1,24 +1,26 @@
 {{define "inhalt"}}
 {{$t := .Token}}
 <div class="leiste"><h1>Medien</h1></div>
-<form method="post" action="/admin/medien" enctype="multipart/form-data" class="karte leiste">
+<form method="post" action="/admin/medien" enctype="multipart/form-data" class="karte schmal">
   <input type="hidden" name="token" value="{{$t}}">
-  <input type="file" name="datei" required accept=".jpg,.jpeg,.png,.gif,.webp,.avif,.pdf,.txt,.zip,.mp4,.webm,.mp3">
-  <button class="primaer">Hochladen</button>
-  <span class="muted klein">Bilder, PDF, Video, Audio, ZIP; höchstens 64 MB</span>
+  <label for="datei">Datei hochladen</label>
+  <div class="dazu"><div><input type="file" id="datei" name="datei" required accept=".jpg,.jpeg,.png,.gif,.webp,.avif,.pdf,.txt,.zip,.mp4,.webm,.mp3"></div><button class="primaer">Hochladen</button></div>
+  <p class="feld-hilfe">Bilder, PDF, Video, Audio, ZIP. Höchstens 64 MB.</p>
 </form>
-<div class="raster" style="margin-top:16px">
+{{if .D.Medien}}
+<div class="raster medien">
   {{range .D.Medien}}
   <div class="karte">
-    {{if .Bild}}<a href="/medien/{{.ID}}" target="_blank"><img src="/medien/{{.ID}}?b=480" alt="" loading="lazy" style="width:100%;height:140px;object-fit:cover;border-radius:6px"></a>{{end}}
-    <div style="margin-top:6px;word-break:break-all"><strong>{{.Name}}</strong></div>
+    <a class="bild" href="/medien/{{.ID}}" target="_blank"{{if not .Bild}} aria-label="{{.Name}} öffnen"{{end}}>{{if .Bild}}<img src="/medien/{{.ID}}?b=480" alt="{{.Name}}" loading="lazy">{{else}}{{symbol "file"}}{{end}}</a>
+    <strong class="name" title="{{.Name}}">{{.Name}}</strong>
     <div class="muted klein">{{.GroesseText}} · {{tag .Erstellt}}</div>
-    <input type="text" readonly value="/medien/{{.ID}}" class="code klein" style="margin-top:6px" aria-label="Adresse">
-    {{if $.Redaktion}}<form method="post" action="/admin/medien/{{.ID}}/loeschen" data-frage="Datei löschen? Seiten, die sie zeigen, haben dann ein Loch." style="margin-top:6px">
-      <input type="hidden" name="token" value="{{$t}}"><button class="gefahr klein">Löschen</button>
-    </form>{{end}}
+    <div class="adresse"><input type="text" readonly value="/medien/{{.ID}}" class="code" aria-label="Adresse von {{.Name}}">
+    {{if $.Redaktion}}<form method="post" action="/admin/medien/{{.ID}}/loeschen" data-frage="Datei löschen? Seiten, die sie zeigen, haben dann ein Loch.">
+      <input type="hidden" name="token" value="{{$t}}"><button class="gefahr leise">Löschen</button>
+    </form>{{end}}</div>
   </div>
-  {{else}}<div class="leer">Noch keine Medien.</div>{{end}}
+  {{end}}
 </div>
+{{else}}<div class="leer danach"><strong>Noch keine Medien</strong>Hochgeladene Dateien lassen sich im Editor einfügen.</div>{{end}}
 {{end}}
 {{define "skripte"}}<script src="/statisch/verwalten.js" defer></script>{{end}}

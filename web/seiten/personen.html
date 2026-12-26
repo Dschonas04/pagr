@@ -1,14 +1,14 @@
 {{define "inhalt"}}{{$t := .Token}}
 <div class="leiste"><h1>Personen</h1><a class="knopf" href="/admin/einstellungen">Zurück</a></div>
 <p class="muted">Autoren schreiben eigene Entwürfe. Die Redaktion veröffentlicht, pflegt Medien und Weiterleitungen.</p>
-{{if .D.Personen}}<table>
+{{if .D.Personen}}<table class="personen">
 <tr><th>Name</th><th>Rolle</th></tr>
-{{range .D.Personen}}<tr><td>{{.Name}}<div class="muted klein code umbruch">{{.Kennung}}</div></td><td>
-{{if eq .Rolle "admin"}}<span class="pille info">Admin</span>{{else}}
-<form method="post" action="/admin/personen" class="leiste eng">
+{{range .D.Personen}}<tr class="zeile"><td><strong>{{.Name}}</strong><div class="muted klein code umbruch">{{.Kennung}}</div></td><td class="rolle">
+{{if eq .Rolle "admin"}}Admin{{else}}
+<form method="post" action="/admin/personen" class="knopfgruppe">
   <input type="hidden" name="token" value="{{$t}}"><input type="hidden" name="kennung" value="{{.Kennung}}">
-  <select name="rolle" aria-label="Rolle"><option value="autor"{{if eq .Rolle "autor"}} selected{{end}}>Autor</option><option value="redaktion"{{if eq .Rolle "redaktion"}} selected{{end}}>Redaktion</option></select>
-  <button class="klein">Speichern</button>
+  <select name="rolle" aria-label="Rolle von {{.Name}}"><option value="autor"{{if eq .Rolle "autor"}} selected{{end}}>Autor</option><option value="redaktion"{{if eq .Rolle "redaktion"}} selected{{end}}>Redaktion</option></select>
+  <button>Speichern</button>
 </form>{{end}}</td></tr>{{end}}
 </table>{{else}}<div class="leer"><strong>Noch niemand</strong>Wer sich anmeldet, erscheint hier.</div>{{end}}
 {{end}}
