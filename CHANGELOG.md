@@ -2,7 +2,7 @@
 
 ## 0.2.0
 
-- Verwaltung mit dem Designsystem aus dem Baukasten 0.14.0. Zustände sind normaler Text mit einem kleinen Zeichen davor, ohne farbige Schrift und Blasen. Die Website selbst sieht aus wie bisher.
+- Verwaltung mit dem Designsystem aus dem Baukasten 0.14.1. Zustände sind normaler Text mit einem kleinen Zeichen davor, ohne farbige Schrift und Blasen. Die Website selbst sieht aus wie bisher.
 - Im Editor stehen Veröffentlichen, Eigenschaften, Menü und Medien rechts in eigenen Karten, Veröffentlichen zuerst.
 - Medien, Weiterleitungen, Personen, Versionen und Einstellungen neu geordnet, mit beschrifteten Feldern.
 - Vor dem Löschen fragt ein Dialog der Seite statt des Browsers.
