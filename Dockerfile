@@ -6,7 +6,7 @@ COPY . .
 ARG VERSION=entwicklung
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /pagr .
 
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk add --no-cache ca-certificates tzdata && adduser -D -u 10001 pagr \
  && mkdir /einstellungen /daten && chown pagr /einstellungen /daten
 ENV TZ=Europe/Berlin PAGR_SSO_DATEI=/einstellungen/sso.json PAGR_MEDIEN=/daten/medien
