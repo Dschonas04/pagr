@@ -50,7 +50,7 @@ Admin in `PAGR_ADMIN` ein. Für den Betrieb gehört TLS davor.
 
 * Medien liegen lokal im Volume, nicht in S3.
 * WebP wird gelesen, verkleinerte Fassungen entstehen als JPEG oder PNG.
-* Gedrehte Handyfotos, GIF und AVIF werden im Original ausgeliefert.
+* GIF und AVIF werden im Original ausgeliefert.
 * Medien sind für alle abrufbar, die ihre Adresse kennen, auch vor dem Veröffentlichen.
 
 ## Entwickeln

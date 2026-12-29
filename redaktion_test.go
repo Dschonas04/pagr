@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"image"
+	"image/color"
 	"image/jpeg"
 	"net/http"
 	"net/http/httptest"
@@ -203,11 +204,56 @@ func TestVerkleinert(t *testing.T) {
 	// Orientierung 6, einmal heil und einmal mit kaputtem Versatz.
 	exif := []byte("Exif\x00\x00MM\x00*\x00\x00\x00\x08\x00\x01\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00")
 	bild := append([]byte{0xff, 0xd8, 0xff, 0xe1, 0, byte(len(exif) + 2)}, exif...)
-	if !gedreht(bytes.NewReader(bild)) {
-		t.Error("Drehung übersehen")
+	if l := ausrichtung(bytes.NewReader(bild)); l != 6 {
+		t.Errorf("Lage %d statt 6", l)
 	}
 	copy(bild[6+10:], []byte{0xff, 0xff, 0xff, 0xff})
-	if gedreht(bytes.NewReader(bild)) {
+	if ausrichtung(bytes.NewReader(bild)) != 1 {
 		t.Error("kaputtes EXIF")
+	}
+}
+
+// Ein quer gespeichertes Hochformat: links in der Datei ist oben im Bild (Lage 8)
+// oder unten (Lage 6). Nach dem Verkleinern muss es aufrecht stehen.
+func TestVerkleinertDreht(t *testing.T) {
+	q := image.NewRGBA(image.Rect(0, 0, 1200, 800))
+	for y := range 800 {
+		for x := range 1200 {
+			c := color.RGBA{B: 255, A: 255}
+			if x < 600 {
+				c = color.RGBA{R: 255, A: 255}
+			}
+			q.SetRGBA(x, y, c)
+		}
+	}
+	var b bytes.Buffer
+	if err := jpeg.Encode(&b, q, nil); err != nil {
+		t.Fatal(err)
+	}
+	for lage, rotOben := range map[byte]bool{6: true, 8: false} {
+		exif := []byte("Exif\x00\x00MM\x00*\x00\x00\x00\x08\x00\x01\x01\x12\x00\x03\x00\x00\x00\x01\x00\x00\x00\x00")
+		exif[len(exif)-3] = lage
+		bild := append([]byte{0xff, 0xd8, 0xff, 0xe1, 0, byte(len(exif) + 2)}, exif...)
+		bild = append(bild, b.Bytes()[2:]...)
+		p := filepath.Join(t.TempDir(), "bild")
+		if err := os.WriteFile(p, bild, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		klein, _, err := verkleinert(p, "image/jpeg", "480")
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err := os.ReadFile(klein)
+		if err != nil {
+			t.Fatal(err)
+		}
+		z, err := jpeg.Decode(bytes.NewReader(d))
+		if err != nil || z.Bounds().Dx() != 480 || z.Bounds().Dy() != 720 {
+			t.Fatalf("Lage %d: %v %v", lage, z.Bounds(), err)
+		}
+		r, _, bl, _ := z.At(240, 60).RGBA()
+		if (r > bl) != rotOben {
+			t.Errorf("Lage %d steht falsch herum", lage)
+		}
 	}
 }

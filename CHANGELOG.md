@@ -1,5 +1,9 @@
 # Änderungen
 
+## Unveröffentlicht
+
+- Hochkant aufgenommene Handyfotos werden beim Verkleinern richtig gedreht, statt in voller Größe ausgeliefert zu werden.
+
 ## 0.2.0
 
 - Verwaltung mit dem Designsystem aus dem Baukasten 0.14.1. Zustände sind normaler Text mit einem kleinen Zeichen davor, ohne farbige Schrift und Blasen. Die Website selbst sieht aus wie bisher.
